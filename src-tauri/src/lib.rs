@@ -9,7 +9,6 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
-            cmd::greet,
             cmd::save_grafana_config_cmd,
             cmd::load_grafana_config_cmd,
             cmd::check_grafana_config_cmd,
