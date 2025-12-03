@@ -1,22 +1,25 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { invoke } from "@tauri-apps/api/core";
+import { load_grafana_config, save_grafana_config } from "./api/api";
 
-const greetMsg = ref("");
+const config = ref();
 const name = ref("");
-
-async function greet() {
-  // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-  greetMsg.value = await invoke("greet", { name: name.value });
+//const url = ref("https://temate.jimoretech.com");
+const url = ref("http://114.55.35.38:3000")
+const apiKey = ref("glsa_WJT9w6pJ5qKgjuYOW4kOxo9I86vtNG9L_2213c969");
+async function load_grafana_configs() {
+  config.value = await load_grafana_config();
+  console.log(config.value);
 }
+
 </script>
 
 <template>
   <main class="container">
-    <h1>Welcome to Tauri + Vue</h1>
+    <!-- <h1>Welcome to Tauri + Vue</h1> -->
 
     <div class="row">
-      <a href="https://vite.dev" target="_blank">
+      <!-- <a href="https://vite.dev" target="_blank">
         <img src="/vite.svg" class="logo vite" alt="Vite logo" />
       </a>
       <a href="https://tauri.app" target="_blank">
@@ -24,15 +27,18 @@ async function greet() {
       </a>
       <a href="https://vuejs.org/" target="_blank">
         <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
-      </a>
+      </a> -->
     </div>
     <p>Click on the Tauri, Vite, and Vue logos to learn more.</p>
 
-    <form class="row" @submit.prevent="greet">
+    <form class="row" @submit.prevent="load_grafana_configs">
       <input id="greet-input" v-model="name" placeholder="Enter a name..." />
-      <button type="submit">Greet</button>
+      <button type="submit">get config</button>
     </form>
-    <p>{{ greetMsg }}</p>
+    <p>{{ config }}</p>
+    <form class="row" @submit.prevent="save_grafana_config(url, apiKey)">
+      <button type="submit">save</button>
+    </form>
   </main>
 </template>
 

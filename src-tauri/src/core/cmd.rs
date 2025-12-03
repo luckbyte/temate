@@ -38,7 +38,7 @@ pub fn check_grafana_config_cmd(app: AppHandle) -> bool {
 
 /// 查询 Grafana API（使用存储的配置）
 #[tauri::command]
-pub async fn query_grafana(
+pub async fn query_grafana_cmd(
     app: AppHandle,
     queries: Vec<GrafanaUserQuery>,
 ) -> Result<ParsedGrafanaResult, String> {
