@@ -153,9 +153,14 @@ pub async fn query_grafana_api(
 
     let response = client
         .post(&url)
-        .header("Authorization", format!("Bearer {}", api_key))
-        .header("Accept", "application/json")
         .header("Host", &host)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", "Temate/1.0 CFNetwork/3860.200.71 Darwin/25.1.0")
+        .header("Connection", "keep-alive")
+        .header("Accept", "*/*")
+        .header("Accept-Language", "zh-CN,zh-Hans;q=0.9")
+        .header("Accept-Encoding", "gzip, deflate, br")
+        .header("Authorization", format!("Bearer {}", api_key))
         .json(&request_body)
         .send()
         .await
@@ -191,9 +196,14 @@ pub async fn fetch_default_datasource(
 
     let response = client
         .get(&url)
-        .header("Authorization", format!("Bearer {}", api_key))
-        .header("Accept", "application/json")
         .header("Host", &host)
+        .header("Content-Type", "application/json")
+        .header("User-Agent", "Temate/1.0")
+        .header("Connection", "keep-alive")
+        .header("Accept", "*/*")
+        .header("Accept-Language", "zh-CN,zh-Hans;q=0.9")
+        .header("Accept-Encoding", "gzip, deflate, br")
+        .header("Authorization", format!("Bearer {}", api_key))
         .send()
         .await
         .map_err(|e| format_request_error(e, &url))?;
