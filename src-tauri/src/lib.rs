@@ -13,8 +13,7 @@ pub fn run() {
             cmd::save_grafana_config_cmd,
             cmd::load_grafana_config_cmd,
             cmd::check_grafana_config_cmd,
-            cmd::query_grafana_cmd,
-            cmd::test_grafana_cmd
+            cmd::query_grafana_cmd
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
