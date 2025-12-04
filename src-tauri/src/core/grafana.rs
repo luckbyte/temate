@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 use tauri_plugin_http::reqwest;
-use url::Url;
 
 const DEFAULT_FORMAT: &str = "table";
 const DEFAULT_INTERVAL_MS: u64 = 1000;
@@ -99,18 +98,6 @@ struct DatasourceItem {
     is_default: Option<bool>,
 }
 
-/// 从 URL 中提取 Host 头（支持 IP:端口 和 域名）
-fn extract_host(url_str: &str) -> Option<String> {
-    Url::parse(url_str).ok().and_then(|url| {
-        url.host_str().map(|host| {
-            match url.port() {
-                Some(port) => format!("{}:{}", host, port),
-                None => host.to_string(),
-            }
-        })
-    })
-}
-
 /// 规范化 URL（去除尾部斜杠）
 fn normalize_url(url: &str) -> String {
     url.trim_end_matches('/').to_string()
@@ -118,10 +105,7 @@ fn normalize_url(url: &str) -> String {
 
 /// 创建 HTTP 客户端
 fn create_http_client() -> Result<reqwest::Client, String> {
-    reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| format!("创建 HTTP 客户端失败: {}", e))
+    Ok(reqwest::Client::new())
 }
 
 /// 格式化请求错误信息
@@ -146,20 +130,12 @@ pub async fn query_grafana_api(
 ) -> Result<ParsedGrafanaResult, String> {
     let base_url = normalize_url(grafana_url);
     let url = format!("{}/api/ds/query", base_url);
-    let host = extract_host(&base_url).unwrap_or_default();
 
     let client = create_http_client()?;
     let request_body = GrafanaRequest { queries };
 
     let response = client
         .post(&url)
-        .header("Host", &host)
-        .header("Content-Type", "application/json")
-        .header("User-Agent", "Temate/1.0 CFNetwork/3860.200.71 Darwin/25.1.0")
-        .header("Connection", "keep-alive")
-        .header("Accept", "*/*")
-        .header("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-        .header("Accept-Encoding", "gzip, deflate, br")
         .header("Authorization", format!("Bearer {}", api_key))
         .json(&request_body)
         .send()
@@ -190,19 +166,11 @@ pub async fn fetch_default_datasource(
 ) -> Result<GrafanaDatasource, String> {
     let base_url = normalize_url(grafana_url);
     let url = format!("{}/api/datasources", base_url);
-    let host = extract_host(&base_url).unwrap_or_default();
 
     let client = create_http_client()?;
 
     let response = client
         .get(&url)
-        .header("Host", &host)
-        .header("Content-Type", "application/json")
-        .header("User-Agent", "Temate/1.0")
-        .header("Connection", "keep-alive")
-        .header("Accept", "*/*")
-        .header("Accept-Language", "zh-CN,zh-Hans;q=0.9")
-        .header("Accept-Encoding", "gzip, deflate, br")
         .header("Authorization", format!("Bearer {}", api_key))
         .send()
         .await

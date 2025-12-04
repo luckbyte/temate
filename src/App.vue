@@ -3,10 +3,10 @@ import { ref } from "vue";
 import { load_grafana_config, save_grafana_config } from "./api/api";
 
 const config = ref();
-const name = ref("");
-//const url = ref("https://temate.jimoretech.com");
+const testResult = ref("");
 const url = ref("http://114.55.35.38:3000")
 const apiKey = ref("glsa_WJT9w6pJ5qKgjuYOW4kOxo9I86vtNG9L_2213c969");
+
 async function load_grafana_configs() {
   config.value = await load_grafana_config();
   console.log(config.value);
@@ -29,16 +29,21 @@ async function load_grafana_configs() {
         <img src="./assets/vue.svg" class="logo vue" alt="Vue logo" />
       </a> -->
     </div>
-    <p>Click on the Tauri, Vite, and Vue logos to learn more.</p>
-
+    <p>测试 Grafana 连接</p>
+    <form class="row" @submit.prevent="test_grafana_api">
+      <input v-model="url" placeholder="Grafana URL" style="width: 200px;" />
+      <button type="submit">测试连接</button>
+    </form>
+    <p style="word-break: break-all; font-size: 12px;">{{ testResult }}</p>
+    
+    <form class="row" @submit.prevent="save_grafana_config(url, apiKey)">
+      <button type="submit">保存配置</button>
+    </form>
+    
     <form class="row" @submit.prevent="load_grafana_configs">
-      <input id="greet-input" v-model="name" placeholder="Enter a name..." />
-      <button type="submit">get config</button>
+      <button type="submit">加载配置</button>
     </form>
     <p>{{ config }}</p>
-    <form class="row" @submit.prevent="save_grafana_config(url, apiKey)">
-      <button type="submit">save</button>
-    </form>
   </main>
 </template>
 
