@@ -12,9 +12,13 @@ pub struct GrafanaConfigPayload {
 /// 持久化的完整配置（包含数据源信息）
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct GrafanaConfig {
+    #[serde(rename = "grafanaUrl")]
     pub grafana_url: String,
+    #[serde(rename = "apiKey")]
     pub api_key: String,
+    #[serde(rename = "datasourceUid")]
     pub datasource_uid: String,
+    #[serde(rename = "datasourceType")]
     pub datasource_type: String,
 }
 
