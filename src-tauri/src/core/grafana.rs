@@ -86,7 +86,6 @@ pub struct ParsedGrafanaResult {
     pub ref_id: String,
     pub status: u16,
     pub data: Vec<serde_json::Value>,
-    pub field_names: Vec<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -234,8 +233,6 @@ fn parse_response(response: GrafanaResponse) -> Result<ParsedGrafanaResult, Stri
 
     let frame = query_result.frames.first().ok_or("查询结果中没有数据帧")?;
 
-    let field_names: Vec<String> = frame.schema.fields.iter().map(|f| f.name.clone()).collect();
-
     let mut parsed_data = Vec::new();
 
     if !frame.data.values.is_empty() {
@@ -259,7 +256,6 @@ fn parse_response(response: GrafanaResponse) -> Result<ParsedGrafanaResult, Stri
     Ok(ParsedGrafanaResult {
         ref_id: ref_id.clone(),
         status: query_result.status,
-        data: parsed_data,
-        field_names,
+        data: parsed_data
     })
 }

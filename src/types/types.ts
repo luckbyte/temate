@@ -1,5 +1,10 @@
 export interface GrafanaConfig {
-    grafana_url: string;
-    api_key: string;
+    grafanaUrl: string;
+    apiKey: string;
 }
 
+export interface ApiResponse {
+  ref_id: string;
+  status: number;
+  data: Record<string, any>[];
+}

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg width="248px" height="198px" viewBox="0 0 248 198" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+    <title>矩形 5备份 7</title>
+    <defs>
+        <linearGradient x1="0%" y1="18.1289022%" x2="96.5181644%" y2="81.8710978%" id="linearGradient-1">
+            <stop stop-color="#EEF0F5" offset="0%"></stop>
+            <stop stop-color="#D8E0F2" offset="49.7485203%"></stop>
+            <stop stop-color="#E2DCF0" offset="100%"></stop>
+        </linearGradient>
+    </defs>
+    <g id="页面-1" stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+        <g id="首页" transform="translate(-58, -1095)" fill="url(#linearGradient-1)" stroke="#FFFFFF" stroke-width="3">
+            <rect id="矩形-5备份-7" x="59.5" y="1096.5" width="245" height="195" rx="40"></rect>
+        </g>
+    </g>
+</svg>

@@ -1,4 +1,24 @@
 import { invoke } from "@tauri-apps/api/core";
+import { dataToMap, dataToMaps } from "../utils/dataUtil";
+import { ApiResponse } from "../types/types";
+
+//车辆状态
+export async function car_state() {
+    const rawSql = `
+        SELECT state, start_date FROM states WHERE car_id = 1 ORDER BY start_date DESC LIMIT 1
+    `;
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse);
+}
+
+//车辆版本
+export async function car_version() {
+    const rawSql = `
+        SELECT version FROM updates WHERE car_id = 1 ORDER BY start_date DESC LIMIT 1
+    `;
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse).get('version');
+}
 
 //续航里程
 export async function range_km() {
@@ -10,7 +30,8 @@ export async function range_km() {
         ORDER BY date DESC 
         LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse).get('range_km');
 }
 
 //今日里程
@@ -22,7 +43,8 @@ export async function today_km() {
         AND date >= (CURRENT_DATE - INTERVAL '8 hour')  
         AND date < (CURRENT_DATE + INTERVAL '1 day' - INTERVAL '8 hour')
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse).get('consumption_km');
 }
 
 //车内外温度
@@ -34,7 +56,8 @@ export async function car_temperature() {
         WHERE driver_temp_setting IS NOT NULL AND inside_temp IS NOT NULL AND car_id = '1' 
         ORDER BY date DESC LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse);
 }
 
 //电池状态
@@ -59,7 +82,8 @@ export async function battery_status() {
         ) chg 
         ORDER BY date DESC LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse);
 }
 
 //胎压状态
@@ -71,7 +95,8 @@ export async function tire_pressure_status() {
         ORDER BY date DESC
         LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse);
 }
 
 //车辆位置
@@ -83,7 +108,8 @@ export async function car_location() {
         ORDER BY date DESC 
         LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse);
 }
 
 //总里程
@@ -95,14 +121,15 @@ export async function total_km() {
         ORDER BY date DESC 
         LIMIT 1
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMap(res as ApiResponse).get('odometer_km');
 }
 
 //月度里程
 export async function monthly_km() {
     const now = new Date();
-    const timeFrom = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString;
-    const timeTo = new Date(now.getFullYear(), now.getMonth() - 6, 1).toISOString;
+    const timeFrom = new Date(now.getFullYear(), now.getMonth() - 6, 1).toISOString();
+    const timeTo = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString();
     const rawSql = `
         WITH data AS 
         (  
@@ -124,5 +151,7 @@ export async function monthly_km() {
         GROUP BY date
         ORDER BY date;
     `;
-    return await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    
+    const res = await invoke("query_grafana_cmd", { queries: [{ rawSql: rawSql }] });
+    return dataToMaps(res as ApiResponse);
 }
