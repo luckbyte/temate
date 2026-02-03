@@ -15,7 +15,7 @@ import {
 
 // State variables
 const currentState = ref('');
-const stateStartTime = ref('');
+const stateStartTime = ref(localStorage.getItem('temate_start_time') || '');
 const range = ref(0);
 const todayDist = ref(0);
 const insideTemp = ref(0);
@@ -36,7 +36,7 @@ const maxMonthDist = ref(0);
 const halfYearDist = ref(0);
 const avgMonthDist = ref(0);
 
-const currentTime = ref();
+const currentTime = ref(Date.now());
 let timer: number | null = null;
 
 // Fetch data
@@ -46,6 +46,7 @@ const fetchData = async () => {
         if (stateRes) {
             currentState.value = stateRes.get('state');
             stateStartTime.value = stateRes.get('start_date');
+            localStorage.setItem('temate_start_time', stateStartTime.value);
         };
 
         const versionRes = await car_version();
@@ -105,7 +106,6 @@ const fetchData = async () => {
 const timeDiff = computed(() => {
   const diff = currentTime.value - new Date(stateStartTime.value).getTime();
   const totalSeconds = Math.floor(diff / 1000);
-  
   const hours = Math.floor(totalSeconds / 3600);
   const minutes = Math.floor((totalSeconds % 3600) / 60);
   const seconds = totalSeconds % 60;
@@ -168,13 +168,13 @@ onUnmounted(() => {
         <div class="flex justify-between items-center mb-4">
             <div class="text-2xl text-gray-700 mr-8">
                 <!-- If star is user icon? -->
-                 <div class="text-2xl text-gray-700">
+                 <div class="text-2xl text-gray-700 cursor-pointer" @click="$router.push('/dashcam')">
                     <img src="../assets/home/usb.svg" class="w-6 h-6" />
                  </div>
             </div>
             <div class="text-lg text-black">Temate</div>
             <div class="flex items-center gap-3">
-                <img src="../assets/home/bell.svg" class="w-6 h-6" />
+                <!-- <img src="../assets/home/bell.svg" class="w-6 h-6" /> -->
                 <img src="../assets/home/setting.svg" class="w-6 h-6 cursor-pointer" @click="$router.push('/setting')" />
             </div>
         </div>
