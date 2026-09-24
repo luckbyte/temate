@@ -11,6 +11,181 @@ export async function car_state() {
     return dataToMap(res as ApiResponse);
 }
 
+export interface CarStateHistory {
+    windowStartMs: number;
+    windowEndMs: number;
+    intervals: { state: string; startMs: number; endMs: number }[];
+}
+
+export async function car_state_history(): Promise<CarStateHistory> {
+    const rawSql = `
+        WITH window_bounds AS (
+            SELECT
+                NOW() - INTERVAL '24 hours' AS window_start,
+                NOW() AS window_end,
+                NOW() - INTERVAL '31 days' AS lookback_start
+        ), state_events AS (
+            SELECT
+                s.start_date AS event_date,
+                LOWER(s.state::text) AS state,
+                CASE
+                    WHEN LOWER(s.state::text) = 'offline' THEN 3
+                    WHEN LOWER(s.state::text) = 'asleep' THEN 4
+                    WHEN LOWER(s.state::text) = 'online' THEN 5
+                    WHEN LOWER(s.state::text) = 'driving' THEN 1
+                    WHEN LOWER(s.state::text) = 'charging' THEN 2
+                    WHEN LOWER(s.state::text) = 'updating' THEN 6
+                    ELSE -1
+                END AS event_order
+            FROM states s
+            CROSS JOIN window_bounds bounds
+            WHERE s.car_id = 1
+              AND s.start_date <= bounds.window_end
+              AND (
+                  s.start_date >= bounds.lookback_start
+                  OR COALESCE(s.end_date, bounds.window_end) > bounds.window_start
+              )
+
+            UNION ALL
+
+            SELECT d.start_date + INTERVAL '1 second', 'driving', 1
+            FROM drives d
+            CROSS JOIN window_bounds bounds
+            WHERE d.car_id = 1
+              AND d.start_date <= bounds.window_end
+              AND (
+                  d.start_date >= bounds.lookback_start
+                  OR COALESCE(d.end_date, bounds.window_end) > bounds.window_start
+              )
+
+            UNION ALL
+
+            SELECT d.end_date, 'online', 0
+            FROM drives d
+            CROSS JOIN window_bounds bounds
+            WHERE d.car_id = 1
+              AND d.end_date IS NOT NULL
+              AND d.end_date >= bounds.lookback_start
+              AND d.end_date <= bounds.window_end
+
+            UNION ALL
+
+            SELECT cp.start_date + INTERVAL '1 second', 'charging', 2
+            FROM charging_processes cp
+            CROSS JOIN window_bounds bounds
+            WHERE cp.car_id = 1
+              AND cp.start_date <= bounds.window_end
+              AND (
+                  cp.start_date >= bounds.lookback_start
+                  OR COALESCE(cp.end_date, bounds.window_end) > bounds.window_start
+              )
+
+            UNION ALL
+
+            SELECT cp.end_date, 'online', 0
+            FROM charging_processes cp
+            CROSS JOIN window_bounds bounds
+            WHERE cp.car_id = 1
+              AND cp.end_date IS NOT NULL
+              AND cp.end_date >= bounds.lookback_start
+              AND cp.end_date <= bounds.window_end
+
+            UNION ALL
+
+            SELECT u.start_date + INTERVAL '1 second', 'updating', 6
+            FROM updates u
+            CROSS JOIN window_bounds bounds
+            WHERE u.car_id = 1
+              AND u.start_date <= bounds.window_end
+              AND (
+                  u.start_date >= bounds.lookback_start
+                  OR COALESCE(u.end_date, bounds.window_end) > bounds.window_start
+              )
+
+            UNION ALL
+
+            SELECT u.end_date, 'online', 0
+            FROM updates u
+            CROSS JOIN window_bounds bounds
+            WHERE u.car_id = 1
+              AND u.end_date IS NOT NULL
+              AND u.end_date >= bounds.lookback_start
+              AND u.end_date <= bounds.window_end
+        ), collapsed_events AS (
+            SELECT DISTINCT ON (event_date)
+                event_date,
+                state
+            FROM state_events
+            WHERE event_date IS NOT NULL
+              AND event_order >= 0
+            ORDER BY event_date ASC, event_order DESC
+        ), seed_event AS (
+            SELECT
+                bounds.window_start AS event_date,
+                previous.state
+            FROM window_bounds bounds
+            CROSS JOIN LATERAL (
+                SELECT state
+                FROM collapsed_events event
+                WHERE event.event_date <= bounds.window_start
+                ORDER BY event.event_date DESC
+                LIMIT 1
+            ) previous
+        ), relevant_events AS (
+            SELECT event_date, state FROM seed_event
+
+            UNION ALL
+
+            SELECT
+                event.event_date,
+                event.state
+            FROM collapsed_events event
+            CROSS JOIN window_bounds bounds
+            WHERE event.event_date > bounds.window_start
+              AND event.event_date <= bounds.window_end
+        ), resolved_intervals AS (
+            SELECT
+                event_date AS start_date,
+                LEAD(
+                    event_date,
+                    1,
+                    (SELECT window_end FROM window_bounds)
+                ) OVER (ORDER BY event_date) AS end_date,
+                state
+            FROM relevant_events
+        )
+        SELECT
+            state,
+            EXTRACT(EPOCH FROM start_date) * 1000 AS start_ms,
+            EXTRACT(EPOCH FROM end_date) * 1000 AS end_ms,
+            EXTRACT(EPOCH FROM bounds.window_start) * 1000 AS window_start_ms,
+            EXTRACT(EPOCH FROM bounds.window_end) * 1000 AS window_end_ms
+        FROM window_bounds bounds
+        LEFT JOIN resolved_intervals ON end_date > start_date
+        ORDER BY start_date ASC
+    `;
+    const response = await invoke<ApiResponse>('query_grafana_cmd', { queries: [{ rawSql }] });
+    if (response.status !== 200) throw new Error(`车辆状态查询失败（${response.status}）`);
+    const timestamp = (value: unknown) => typeof value === 'number' || (typeof value === 'string' && value.trim() !== '')
+        ? Number(value) : NaN;
+    const bounds = response.data[0];
+    // Use the database clock even when no state intervals are available.
+    const windowStartMs = timestamp(bounds?.window_start_ms);
+    const windowEndMs = timestamp(bounds?.window_end_ms);
+    if (!Number.isFinite(windowStartMs) || !Number.isFinite(windowEndMs) || windowEndMs <= windowStartMs) {
+        throw new Error('车辆状态时间范围无效');
+    }
+    const intervals = response.data.filter(row => row.state !== null).map(row => {
+        const startMs = timestamp(row.start_ms);
+        const endMs = timestamp(row.end_ms);
+        if (typeof row.state !== 'string' || !Number.isFinite(startMs) || !Number.isFinite(endMs) || endMs <= startMs) {
+            throw new Error('车辆状态时间段无效');
+        }
+        return { state: row.state, startMs, endMs };
+    });
+    return { windowStartMs, windowEndMs, intervals };
+}
+
 //车辆版本
 export async function car_version() {
     const rawSql = `
@@ -127,9 +302,6 @@ export async function total_km() {
 
 //月度里程
 export async function monthly_km() {
-    const now = new Date();
-    const timeFrom = new Date(now.getFullYear(), now.getMonth() - 6, 1).toISOString();
-    const timeTo = new Date(now.getFullYear(), now.getMonth() + 1, 0).toISOString();
     const rawSql = `
         WITH data AS 
         (  
@@ -147,7 +319,9 @@ export async function monthly_km() {
                 convert_km(max(end_km)::integer - min(start_km)::integer, 'km') AS sum_distance_km, count(*) AS cnt, 
                 sum(distance) / sum(range_diff) AS efficiency
         FROM data
-        WHERE car_id = 1 AND start_date BETWEEN '${timeFrom}' AND '${timeTo}'
+        WHERE car_id = 1
+            AND start_date >= date_trunc('month', CURRENT_DATE::timestamp) - INTERVAL '5 months'
+            AND start_date < date_trunc('month', CURRENT_DATE::timestamp) + INTERVAL '1 month'
         GROUP BY date
         ORDER BY date;
     `;

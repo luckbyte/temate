@@ -11,11 +11,14 @@ export {}
 /* prettier-ignore */
 declare module 'vue' {
   export interface GlobalComponents {
+    ChargeDataChart: typeof import('./src/components/ChargeDataChart.vue')['default']
+    DashcamPlayer: typeof import('./src/components/DashcamPlayer.vue')['default']
+    DashcamTelemetry: typeof import('./src/components/DashcamTelemetry.vue')['default']
     RouterLink: typeof import('vue-router')['RouterLink']
     RouterView: typeof import('vue-router')['RouterView']
-    VanCell: typeof import('vant/es')['Cell']
+    TripDataChart: typeof import('./src/components/TripDataChart.vue')['default']
     VanConfigProvider: typeof import('vant/es')['ConfigProvider']
-    VanCountDown: typeof import('vant/es')['CountDown']
+    VanList: typeof import('vant/es')['List']
     VanProgress: typeof import('vant/es')['Progress']
     VanSwitch: typeof import('vant/es')['Switch']
   }
